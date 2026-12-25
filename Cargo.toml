@@ -11,7 +11,7 @@ keywords = ["rodio", "audio", "scheduler", "scheduling"]
 categories = ["multimedia::audio", "game-development"]
 
 [dependencies]
-rodio = { version = "0.21.1" }
+rodio = { version = "0.23" }
 time-graph = { version = "0.3.2", features = ["table"], optional = true }
 rtsan-standalone = "0.2.0"
 

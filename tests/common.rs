@@ -1,10 +1,13 @@
 use rodio::source::Source;
-use std::time::Duration;
+use std::{
+    num::{NonZeroU16, NonZeroU32},
+    time::Duration,
+};
 
 #[derive(Clone)]
 pub struct DummySource {
-    sample_rate: u32,
-    channels: u16,
+    sample_rate: NonZeroU32,
+    channels: NonZeroU16,
     duration: u64,
     samples_counted: u64,
     channels_counted: u16,
@@ -12,7 +15,7 @@ pub struct DummySource {
 }
 
 impl DummySource {
-    pub fn new(sample_rate: u32, channels: u16, duration: u64, value: f32) -> Self {
+    pub fn new(sample_rate: NonZeroU32, channels: NonZeroU16, duration: u64, value: f32) -> Self {
         Self {
             sample_rate,
             channels,
@@ -31,7 +34,7 @@ impl Iterator for DummySource {
         // Get the current sample now before we potentially increase it for the next iteration
         let s = self.samples_counted;
 
-        if self.channels_counted == (self.channels() - 1) {
+        if self.channels_counted == (self.channels().get() - 1) {
             self.samples_counted += 1;
 
             self.channels_counted = 0;
@@ -57,18 +60,20 @@ impl Iterator for DummySource {
 
 impl Source for DummySource {
     fn current_span_len(&self) -> Option<usize> {
-        Some(self.duration as usize * self.channels as usize)
+        Some(self.duration as usize * self.channels.get() as usize)
     }
 
-    fn channels(&self) -> u16 {
+    fn channels(&self) -> NonZeroU16 {
         self.channels
     }
 
-    fn sample_rate(&self) -> u32 {
+    fn sample_rate(&self) -> NonZeroU32 {
         self.sample_rate
     }
 
     fn total_duration(&self) -> Option<Duration> {
-        Some(Duration::from_secs(self.duration / self.sample_rate as u64))
+        Some(Duration::from_secs(
+            self.duration / self.sample_rate.get() as u64,
+        ))
     }
 }

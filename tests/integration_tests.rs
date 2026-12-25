@@ -1,14 +1,16 @@
 mod common;
 
+use std::num::{NonZeroU16, NonZeroU32};
+
 use rodio_scheduler::{PlaybackEvent, SingleSourceScheduler};
 
 #[test]
 fn test_single_source_scheduler_basic_playback() {
-    let sample_rate = 48000_u32;
-    let channels = 2;
-    let duration_samples = 2 * sample_rate as u64;
+    let sample_rate = NonZeroU32::new(48000).unwrap();
+    let channels = NonZeroU16::new(2).unwrap();
+    let duration_samples = 2 * sample_rate.get() as u64;
     let value = 0.5f32;
-    let scheduled_time: u64 = sample_rate as u64 / 2;
+    let scheduled_time: u64 = sample_rate.get() as u64 / 2;
 
     let dummy_source = common::DummySource::new(sample_rate, channels, duration_samples, value);
     let mut scheduler = SingleSourceScheduler::new(dummy_source, sample_rate, channels);
@@ -25,13 +27,13 @@ fn test_single_source_scheduler_basic_playback() {
     let mut samples_played = 0;
 
     let scheduled_end_time = scheduled_time + duration_samples;
-    let sample_count = (scheduled_end_time * channels as u64) as usize;
+    let sample_count = (scheduled_end_time * channels.get() as u64) as usize;
 
     let mut mask = Vec::with_capacity(sample_count);
     for i in 0..sample_count {
         // Get the sample index
         let _i = i as u64;
-        let s = _i / channels as u64;
+        let s = _i / channels.get() as u64;
 
         if let Some(sample) = scheduler.next() {
             samples_played += 1;
@@ -72,7 +74,7 @@ fn test_single_source_scheduler_basic_playback() {
         }
     }
 
-    let expected_sample_count = duration_samples * channels as u64;
+    let expected_sample_count = duration_samples * channels.get() as u64;
     assert!(
         mask.into_iter()
             .reduce(|acc: bool, b: bool| acc & b)

@@ -22,20 +22,23 @@ Here is an example of how to use the library to schedule a sound and keep track 
 
 ```rust
 use std::fs::File;
+use std::num::{NonZeroU16, NonZeroU32};
 
-use rodio::{Source, Decoder, OutputStreamBuilder};
-use rodio_scheduler::{Scheduler, PlaybackEvent};
+use rodio::{Decoder, DeviceSinkBuilder, Source};
+use rodio_scheduler::{PlaybackEvent, Scheduler};
 
 fn main() {
    // Get an output stream handle to the default physical sound device.
-   let stream = OutputStreamBuilder::open_default_stream().unwrap();
+   let stream = DeviceSinkBuilder::open_default_sink().unwrap();
 
    // Load a sound from a file.
    let metronome = File::open("assets/metronome.wav").unwrap();
    let metronome_decoder_source = Decoder::new(metronome).unwrap();
 
    // Create a scheduler.
-   let mut scheduler = Scheduler::new(metronome_decoder_source, 48000, 2);
+   let sample_rate = NonZeroU32::new(48000).unwrap();
+   let channels = NonZeroU16::new(2).unwrap();
+   let mut scheduler = Scheduler::new(metronome_decoder_source, sample_rate, channels);
 
    // Load another sound to be scheduled.
    let note_hit = File::open("assets/note_hit.wav").unwrap();
@@ -47,7 +50,7 @@ fn main() {
    // Schedule the sound to be played at a specific timestamp.
    let event = PlaybackEvent {
        source_id: note_hit_id,
-       timestamp: scheduler.sample_rate() as u64 * 2, // 2 seconds in
+       timestamp: scheduler.sample_rate().get() as u64 * 2, // 2 seconds in
        repeat: None,
    };
    scheduler.get_scheduler(note_hit_id).unwrap().schedule_event(event);

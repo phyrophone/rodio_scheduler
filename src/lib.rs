@@ -20,20 +20,23 @@ The following example shows how to schedule a sound to be played after 2 seconds
 
 ```no_run
 use std::fs::File;
+use std::num::{NonZeroU16, NonZeroU32};
 use std::time::Duration;
 
-use rodio::{Decoder, Source, OutputStreamBuilder};
-use rodio_scheduler::{Scheduler, PlaybackEvent};
+use rodio::{Decoder, DeviceSinkBuilder, Source};
+use rodio_scheduler::{PlaybackEvent, Scheduler};
 
 # fn main() {
     // Get an output stream handle to the default physical sound device.
-    let stream = OutputStreamBuilder::open_default_stream().unwrap();
+    let stream = DeviceSinkBuilder::open_default_sink().unwrap();
 
     // A source to play as the background audio.
     let background = rodio::source::SineWave::new(440.0);
 
     // Create a scheduler.
-    let mut scheduler = Scheduler::new(background, 48000, 2);
+    let sample_rate = NonZeroU32::new(48000).unwrap();
+    let channels = NonZeroU16::new(2).unwrap();
+    let mut scheduler = Scheduler::new(background, sample_rate, channels);
 
     // Load a sound to be scheduled.
     let file = File::open("assets/note_hit.wav").unwrap();
@@ -45,7 +48,7 @@ use rodio_scheduler::{Scheduler, PlaybackEvent};
     // Schedule the sound to be played at 2 seconds.
     let event = PlaybackEvent {
         source_id: note_hit_id,
-        timestamp: 48000 * 2, // 2 seconds in samples
+        timestamp: sample_rate.get() as u64 * 2, // 2 seconds in samples
         repeat: None,
     };
     scheduler.get_scheduler(note_hit_id).unwrap().schedule_event(event);
@@ -67,6 +70,7 @@ use time_graph::instrument;
 
 pub mod mixing;
 
+use std::num::{NonZeroU16, NonZeroU32};
 use std::time::Duration;
 
 use rodio::Sample;
@@ -100,10 +104,10 @@ pub struct SingleSourceScheduler {
     source: Vec<f32>,
 
     /// The target channel count.
-    channels: u16,
+    channels: NonZeroU16,
 
     /// The target sample rate.
-    sample_rate: u32,
+    sample_rate: NonZeroU32,
 
     /// The playback position of each event scheduled for this source, in samples.
     playback_schedule: Vec<SampleType>,
@@ -131,11 +135,15 @@ impl SingleSourceScheduler {
     /// * `sample_rate`: The sample rate of the output audio.
     /// * `channels`: The number of channels in the output audio.
     #[inline]
-    pub fn new(source: impl Source, sample_rate: u32, channels: u16) -> SingleSourceScheduler {
+    pub fn new(
+        source: impl Source,
+        sample_rate: NonZeroU32,
+        channels: NonZeroU16,
+    ) -> SingleSourceScheduler {
         SingleSourceScheduler {
             source: UniformSourceIterator::new(source, channels, sample_rate).collect(),
-            channels,
-            sample_rate,
+            channels: channels,
+            sample_rate: sample_rate,
             playback_schedule: Vec::with_capacity(1000),
             playback_position: (0, 0),
             samples_counted: 0,
@@ -149,7 +157,7 @@ impl SingleSourceScheduler {
     #[inline]
     pub fn schedule_event(&mut self, event: PlaybackEvent) {
         self.playback_schedule
-            .push(event.timestamp * self.channels as SampleType);
+            .push(event.timestamp * self.channels.get() as SampleType);
         self.playback_schedule.sort();
     }
 }
@@ -215,12 +223,12 @@ impl Source for SingleSourceScheduler {
     }
 
     #[inline]
-    fn channels(&self) -> u16 {
+    fn channels(&self) -> NonZeroU16 {
         self.channels
     }
 
     #[inline]
-    fn sample_rate(&self) -> u32 {
+    fn sample_rate(&self) -> NonZeroU32 {
         self.sample_rate
     }
 
@@ -231,13 +239,13 @@ impl Source for SingleSourceScheduler {
 
     #[inline]
     fn try_seek(&mut self, pos: Duration) -> Result<(), SeekError> {
-        let samples_secs = pos.as_secs() * self.sample_rate() as SampleType;
+        let samples_secs = pos.as_secs() * self.sample_rate().get() as SampleType;
 
         let nanos_per_sample = 1_000_000_000 / self.sample_rate();
         let samples_nanos = pos.subsec_nanos() / nanos_per_sample;
 
         self.samples_counted =
-            (samples_secs + samples_nanos as SampleType) * self.channels as SampleType;
+            (samples_secs + samples_nanos as SampleType) * self.channels.get() as SampleType;
 
         Ok(())
     }
@@ -257,20 +265,23 @@ impl Source for SingleSourceScheduler {
 ///
 /// ```no_run
 /// use std::fs::File;
+/// use std::num::{NonZeroU16, NonZeroU32};
 ///
-/// use rodio::{Decoder, Source, OutputStreamBuilder};
-/// use rodio_scheduler::{Scheduler, PlaybackEvent};
+/// use rodio::{Decoder, DeviceSinkBuilder, Source};
+/// use rodio_scheduler::{PlaybackEvent, Scheduler};
 ///
 /// # fn main() {
 ///    // Get an output stream handle to the default physical sound device.
-///    let stream = OutputStreamBuilder::open_default_stream().unwrap();
+///    let stream = DeviceSinkBuilder::open_default_sink().unwrap();
 ///
 ///    // Load a sound from a file.
 ///    let metronome = File::open("assets/metronome.wav").unwrap();
 ///    let metronome_decoder_source = Decoder::new(metronome).unwrap();
 ///
 ///    // Create a scheduler.
-///    let mut scheduler = Scheduler::new(metronome_decoder_source, 48000, 2);
+///    let sample_rate = NonZeroU32::new(48000).unwrap();
+///    let channels = NonZeroU16::new(2).unwrap();
+///    let mut scheduler = Scheduler::new(metronome_decoder_source, sample_rate, channels);
 ///
 ///    // Load a sound to be scheduled.
 ///    let note_hit = File::open("assets/note_hit.wav").unwrap();
@@ -282,7 +293,7 @@ impl Source for SingleSourceScheduler {
 ///    // Schedule the sound to be played at a specific timestamp.
 ///    let event = PlaybackEvent {
 ///        source_id: note_hit_id,
-///        timestamp: scheduler.sample_rate() as u64 * 2, // 2 seconds in
+///        timestamp: scheduler.sample_rate().get() as u64 * 2, // 2 seconds in
 ///        repeat: None,
 ///    };
 ///    scheduler.get_scheduler(note_hit_id).unwrap().schedule_event(event);
@@ -294,7 +305,7 @@ impl Source for SingleSourceScheduler {
 ///    let sine_clip_id = scheduler.add_source(sine_clip);
 ///    let event = PlaybackEvent {
 ///        source_id: sine_clip_id,
-///        timestamp: scheduler.sample_rate() as u64 * 4, // 4 seconds in
+///        timestamp: scheduler.sample_rate().get() as u64 * 4, // 4 seconds in
 ///        repeat: None,
 ///    };
 ///    scheduler.get_scheduler(sine_clip_id).unwrap().schedule_event(event);
@@ -329,7 +340,7 @@ where
     /// * `sample_rate`: The sample rate of the output audio.
     /// * `channels`: The number of channels in the output audio.
     #[inline]
-    pub fn new(input: I, sample_rate: u32, channels: u16) -> Scheduler<I> {
+    pub fn new(input: I, sample_rate: NonZeroU32, channels: NonZeroU16) -> Scheduler<I> {
         Scheduler {
             input: UniformSourceIterator::new(input, channels, sample_rate),
             sources: Vec::new(),
@@ -347,8 +358,8 @@ where
     #[inline]
     pub fn with_capacity(
         input: I,
-        sample_rate: u32,
-        channels: u16,
+        sample_rate: NonZeroU32,
+        channels: NonZeroU16,
         capacity: usize,
     ) -> Scheduler<I> {
         Scheduler {
@@ -422,12 +433,12 @@ where
     }
 
     #[inline]
-    fn channels(&self) -> u16 {
+    fn channels(&self) -> NonZeroU16 {
         self.input.channels()
     }
 
     #[inline]
-    fn sample_rate(&self) -> u32 {
+    fn sample_rate(&self) -> NonZeroU32 {
         self.input.sample_rate()
     }
 
