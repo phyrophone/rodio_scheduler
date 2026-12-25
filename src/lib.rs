@@ -65,7 +65,7 @@ use rtsan_standalone::nonblocking;
 #[cfg(feature = "profiler")]
 use time_graph::instrument;
 
-pub mod simd;
+pub mod mixing;
 
 use std::time::Duration;
 
@@ -185,7 +185,7 @@ impl Iterator for SingleSourceScheduler {
             }
         }
 
-        simd::retrieve_and_mix_samples(
+        mixing::retrieve_and_mix_samples(
             &self.source,
             &self.playback_schedule,
             self.playback_position,

@@ -1,4 +1,4 @@
-//! This module provides SIMD-accelerated and scalar fallback functions for audio processing.
+//! This module provides scalar fallback functions for audio processing.
 //!
 //! The functions in this module are used to retrieve and mix audio samples.
 
