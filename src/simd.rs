@@ -12,7 +12,7 @@ use std::simd::cmp::SimdPartialEq;
 #[cfg(feature = "simd")]
 use std::simd::cmp::SimdPartialOrd;
 #[cfg(feature = "simd")]
-use std::simd::{Mask, Simd, Select};
+use std::simd::{Mask, Select, Simd};
 
 #[cfg(feature = "simd")]
 use crate::simd_utils::SimdOps;

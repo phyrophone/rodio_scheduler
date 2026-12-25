@@ -103,7 +103,7 @@ pub struct PlaybackEvent {
 }
 
 /// A source that schedules playback for a single audio source at precise timestamps.
-/// 
+///
 /// The source is fully loaded in memory when the scheduler is created, so scheduling long sources could
 /// result in a large memory allocation.
 pub struct SingleSourceScheduler {
@@ -121,9 +121,9 @@ pub struct SingleSourceScheduler {
 
     /// An internal window for currently playing events in this source.
     ///
-    /// The first value of the tuple is the index to the oldest playback event 
-    /// that is still playing, while the second value is the index to the newest 
-    /// playback event that has not started playing yet. When they are the same, 
+    /// The first value of the tuple is the index to the oldest playback event
+    /// that is still playing, while the second value is the index to the newest
+    /// playback event that has not started playing yet. When they are the same,
     /// no sounds are playing.
     playback_position: (usize, usize),
 
@@ -247,7 +247,8 @@ impl Source for SingleSourceScheduler {
         let nanos_per_sample = 1_000_000_000 / self.sample_rate();
         let samples_nanos = pos.subsec_nanos() / nanos_per_sample;
 
-        self.samples_counted = (samples_secs + samples_nanos as SampleType) * self.channels as SampleType;
+        self.samples_counted =
+            (samples_secs + samples_nanos as SampleType) * self.channels as SampleType;
 
         Ok(())
     }
@@ -406,11 +407,14 @@ where
         // NOTE: This could be mixed using the simd::mix_samples method, but it would require us to
         // get the sample data out of the iterator and into a contiguous slice, and using SIMD operations
         // would only start being more efficient for applications with > 4 simultaneous schedulers.
-        Some(self
-            .sources
-            .iter_mut()
-            .filter_map(|source| source.next())
-            .fold(input_sample.unwrap_or_default(), |accumulator, sample| accumulator + sample))
+        Some(
+            self.sources
+                .iter_mut()
+                .filter_map(|source| source.next())
+                .fold(input_sample.unwrap_or_default(), |accumulator, sample| {
+                    accumulator + sample
+                }),
+        )
     }
 
     #[inline]

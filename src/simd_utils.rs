@@ -28,7 +28,7 @@ pub fn gather_select_or_checked_u64<T, const N: usize>(
     or: Simd<T, N>,
 ) -> Simd<T, N>
 where
-    T: SimdOps
+    T: SimdOps,
 {
     let safe_cast_mask = idxs.simd_le(Simd::splat(usize::MAX as u64));
 
