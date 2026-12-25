@@ -11,7 +11,7 @@ env:
 
 jobs:
   check:
-    name: Checks for rustc nightly
+    name: Checks for rustc
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,17 +21,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install libasound2-dev
       
-      - name: Install latest nightly
+      - name: Install stable rust
         uses: actions-rs/toolchain@v1
         with:
-          toolchain: nightly
+          toolchain: stable
           profile: minimal
 
       - name: Run cargo check
         run: cargo check
   
   test:
-    name: Tests for rustc nightly on ${{ matrix.os }}
+    name: Tests for rustc on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -46,10 +46,10 @@ jobs:
         sudo apt-get update
         sudo apt-get install libasound2-dev
     
-    - name: Install latest nightly
+    - name: Install stable rust
       uses: actions-rs/toolchain@v1
       with:
-        toolchain: nightly
+        toolchain: stable
         profile: minimal
 
     - name: Run cargo build (debug)

@@ -9,10 +9,6 @@ A crate that provides a [rodio](https://github.com/RustAudio/rodio) source capab
 This is useful for applications that need to schedule multiple audio playback events before starting playback, 
 such as Rhythm Games or DAWs. For synchronizing visuals or other external events, see the [rodio_playback_position](https://crates.io/crates/rodio_playback_position) crate.
 
-## Important
-
-This crate requires the nightly Rust compiler because it uses the `portable-simd` feature, which has not yet been stabilized.
-
 ## Usage
 
 Add this to your `Cargo.toml`:
@@ -67,7 +63,6 @@ fn main() {
 
 ## Features
 
-- `simd`: Enables SIMD optimizations for audio processing.
 - `profiler`: Enables profiling with `time-graph`. Beware that this has a big impact on real-time performance.
 
 ## License

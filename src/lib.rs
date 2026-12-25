@@ -7,16 +7,9 @@ source to be played along other sources, such as rhythm games, digital audio wor
 (DAWs), or music players. For synchronizing visuals or other external events with the audio
 playback, see the [rodio_playback_position](https://crates.io/crates/rodio_playback_position) crate.
 
-## Important
-
-This crate requires the nightly Rust compiler because it uses the `portable-simd` feature,
-which has not yet been stabilized.
-
 ## Features
 
 - **Sample-perfect Scheduling**: Schedule audio playback with sample-level accuracy.
-- **SIMD Acceleration**: Uses SIMD for mixing audio samples, providing a small
-  performance boost. This can be enabled with the `simd` feature flag.
 - **Optional Profiling**: Includes an optional `profiler` feature to instrument the code
   and analyze its performance using `time-graph`. Beware that this has a big performance
   penalty.
@@ -67,16 +60,12 @@ use rodio_scheduler::{Scheduler, PlaybackEvent};
 ```
 */
 
-// rodio_scheduler requires nightly rust, because portable-simd is not stabilized yet.
-#![feature(portable_simd)]
-
 use rtsan_standalone::nonblocking;
 
 #[cfg(feature = "profiler")]
 use time_graph::instrument;
 
 pub mod simd;
-pub mod simd_utils;
 
 use std::time::Duration;
 
